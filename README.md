@@ -1,13 +1,24 @@
-# Aegis Gate
+<p align="center"><img src="web/favicon.svg" width="64" alt=""></p>
+<h1 align="center">Aegis Gate</h1>
+<p align="center"><strong>Review AI desktop updates before rollout.</strong></p>
+<p align="center">
+  <a href="https://aegis-gate-three.vercel.app/">Open console</a> ·
+  <a href="https://aegis-gate-three.vercel.app/media/launch.mp4">Launch film · 52s</a> ·
+  <a href="https://aegis-gate-three.vercel.app/media/walkthrough.mp4">Screen walkthrough · 52s</a> ·
+  <a href="https://aegis-gate-three.vercel.app/#flow">Interactive architecture</a>
+</p>
 
-**Pre-execution admission for AI desktop updates.**
+[![Aegis Gate overview with the fictional Umber Finch release](docs/overview.jpg)](https://aegis-gate-three.vercel.app/)
 
-Aegis Gate is a zero-cloud, single-binary Rust workspace. It inspects an update to Claude Desktop, Grok Build (Cursor), ChatGPT / Codex, Devin Desktop (Windsurf), or Goose **before anything executes**. The inspection is strictly read-only: no extraction to disk, no patching, no re-signing. Apple Gatekeeper notarization and the macOS Keychain `safeStorage` ACL are left alone.
+The **Rust CLI** inspects a baseline and candidate without launching the target. It records changes to archives, Electron settings, native modules and MCP configuration. A release pipeline can stop on a denial and require signatures from independent reviewers.
 
-If the candidate is clean, two people sign a DSSE receipt and the fleet may move. If it is not, enforce mode exits `2` and the update does not ship.
+The **browser console** reads receipts locally. It includes four synthetic cases, a guided tour, Ed25519 verification, a policy editor, a sample audit chain and device templates. It does not scan installed software or change device settings. Keep signing keys offline.
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-8d4528)](LICENSE)
-[![CI](https://github.com/SativusCrocus/aegis-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/SativusCrocus/aegis-gate/actions/workflows/ci.yml)
+### Try it in a minute
+
+1. Open [Admission](https://aegis-gate-three.vercel.app/#gate) and select **Umber Finch**. Filter the six sample findings by severity and inspect the file paths. These examples do not describe actual vendor incidents.
+2. Choose **Clean build**, go to [Attest](https://aegis-gate-three.vercel.app/#attest) and select **Sign sample · 2 of 2**. Verify the quorum and test an altered copy. Signing uses temporary demo keys.
+3. Open [Controls](https://aegis-gate-three.vercel.app/#controls) and select **Ledger**. Change the second decision to test replay, then restore it. Use the CLI to verify real ledgers.
 
 ## What it decides
 
@@ -17,27 +28,17 @@ If the candidate is clean, two people sign a DSSE receipt and the fleet may move
 | Are the Electron fuses still closed? | Wire sentinel `dL7p`. `RunAsNode` off. Embedded ASAR integrity on. |
 | What changed in the native binary? | Mach-O, PE, and ELF via `goblin`. Hardening, sensitive imports, addon growth. |
 | Is this a rollback? | Semver inversion against the baseline and `min_allowed_version`. |
-| Who approved it? | Ed25519 DSSE v1, M-of-N quorum, revocation fail-closed. |
+| Who approved it? | Ed25519 DSSE v1, distinct trusted signer quorum and policy-based revocation. |
 | Can the record be edited later? | Hash-chained `audit-ledger.jsonl`. `ledger-verify` replays every link. |
-| Will the fleet stay on the floor? | macOS profile, Windows `.reg`, Linux managed settings, Jamf / Intune / FleetDM manifest. |
+| Which templates can I generate? | macOS profile, Windows `.reg`, Linux managed settings, Jamf / Intune / FleetDM manifest. |
 
-Exit `0` admits (or the command succeeded). Exit `1` is an operational or cryptographic failure. Exit `2` is a denial in enforce mode — the code CI should fail on.
+For `diff`, exit **0** covers ALLOW, AUDIT_WARN and GRACE_PERIOD_ALLOW. Exit **2** means DENY. Operational and signature errors return **1**. Stop automation on any nonzero exit. For a strict ALLOW-only rollout, additionally check the verified decision and reject temporary passes or warnings.
 
-## Corridor
+## Architecture
 
-```mermaid
-flowchart LR
-  A[Discover] --> B[Unpack ASAR]
-  B --> C[Electron fuses]
-  C --> D[Native inspect]
-  D --> E[Behavioral diff]
-  E --> F[policy.toml]
-  F --> G[M-of-N DSSE]
-  G --> H[Hash-chained ledger]
-  H --> I[MDM lock]
-```
+[![Inspection and comparison lead to policy evaluation, receipt verification and evidence retention](docs/workflow.svg)](https://aegis-gate-three.vercel.app/#flow)
 
-Every station is read-only. The candidate is not written out at any of them.
+The signed payload records the decision. A signature alone cannot approve a release. Supply the trusted public keys and policy separately. The ledger and fleet templates are optional outputs.
 
 | Crate | Responsibility |
 | --- | --- |
@@ -45,16 +46,19 @@ Every station is read-only. The candidate is not written out at any of them.
 | `crates/native-inspect` | Mach-O / PE / ELF imports, exports, section entropy, PIE, NX, RELRO, CFG, code signature, sensitive APIs. |
 | `crates/diff-policy` | `policy.toml` v1, risk score and A–F grade, grace window, waivers, MCP guardrails, MDM lock generators. |
 | `crates/attest-verify` | Offline Ed25519 DSSE, quorum and revocation, hash-chained ledger, CycloneDX 1.5 SBOM, SARIF 2.1.0. |
-| `crates/aegis-cli` | One binary: `keygen`, `scan`, `diff`, `cosign`, `verify`, `ledger-verify`, `mdm-lock`, plus standalone inspect commands. |
+| `crates/aegis-cli` | Commands include `keygen`, `scan`, `diff`, `cosign`, `verify`, `ledger-verify`, `mdm-lock`, plus standalone inspect commands. |
 
 The formal wire formats, PAE, fuse layout, and ledger hash are in [SPEC.md](SPEC.md).
 
-## Quick start
+## Build and run
+
+Use stable Rust and Cargo. The following commands use disposable local keys to demonstrate the flow. Put production signers in separate trust domains. Review the sample version floor and host list in [policy.toml](policy.toml) before running a comparison. Keep reports and keys outside both inspected directories.
+
 
 ```bash
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-cargo build --release -p aegis-cli
+cargo test --locked --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo build --locked --release -p aegis-cli
 ```
 
 ```bash
@@ -86,7 +90,9 @@ cargo build --release -p aegis-cli
 ./target/release/aegis-gate ledger-verify --ledger ./audit-ledger.jsonl
 ```
 
-A posture scan of whatever is already installed, still read-only:
+To use a signed JSON baseline, give `diff` one `--baseline-pubkey` per trusted key and the original `--target-name`. The CLI checks policy quorum, revocation, target and admission before reusing the snapshot. Do not override its baseline version.
+
+For an inventory scan, use the following command. For a per-target SBOM, scan each path separately with `--path`.
 
 ```bash
 ./target/release/aegis-gate scan --auto-discover \
@@ -95,7 +101,7 @@ A posture scan of whatever is already installed, still read-only:
   --sbom ./ai-fleet.cdx.json
 ```
 
-Hold the fleet at a version floor:
+Generate templates and test them in a lab. Enforcement depends on vendor and management platform support.
 
 ```bash
 ./target/release/aegis-gate mdm-lock \
@@ -104,51 +110,58 @@ Hold the fleet at a version floor:
   --out-dir ./mdm
 ```
 
-Targets: `claude_desktop`, `grok_build_cursor`, `chatgpt_codex_desktop`, `devin_desktop_windsurf`, `goose`.
+Supported target names include `claude_desktop`, `grok_build_cursor`, `chatgpt_codex_desktop`, `devin_desktop_windsurf`, `goose`.
 
 ## Policy
 
 `policy.toml` is the contract. The checked-in file is enforce mode, a 72-hour grace window, quorum of 2, and a version floor. Waivers are explicit `[[waivers]]` entries with a ticket, an approver, and an expiry. When the expiry passes, the rule arms again by itself.
 
-MCP guardrails refuse plaintext cloud and model-provider secrets, and they refuse workspace `.mcp.json` commands that are not on the allowlist.
+MCP guardrails flag plaintext cloud and model-provider secrets, and workspace `.mcp.json` commands that are not on the allowlist.
 
 Do not commit `aegis.key`. Public keys and receipts are the artifacts that travel. Private keys stay with the signer.
 
-## GitHub Action
+## Console and deployment
 
-Write the signing key to a file the runner owns. Do not echo it into the log.
+Serve only [web/](web/) over HTTPS or localhost. The checked-in static build needs no backend, API token, database or analytics SDK. The Vercel configuration restricts output to this directory and blocks script connections and framing. For sensitive reports, run a reviewed copy on a trusted machine. The hosted page still requires network access to fetch its assets.
 
-```yaml
-- name: Materialize signing key
-  run: printf '%s\n' "$AEGIS_SIGN_KEY" > "$RUNNER_TEMP/aegis.key"
-  env:
-    AEGIS_SIGN_KEY: ${{ secrets.AEGIS_SIGN_KEY }}
-
-- uses: SativusCrocus/aegis-gate@main
-  with:
-    mode: diff
-    baseline: ./baseline
-    candidate: ./candidate
-    policy: ./policy.toml
-    sign-key: ${{ runner.temp }}/aegis.key
-    receipt: ./aegis-receipt.json
-    sarif-out: ./aegis-gate.sarif
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1 --directory web
 ```
 
-Upload `aegis-gate.sarif` to code scanning if you want the findings in the pull request. A denial in enforce mode is exit code 2, which fails the job.
+Use Node 24 with npm to test and rebuild the React source. The build script uses esbuild 0.28.2. The supplied utility styles are in `web/base.css` and the custom theme is in `web/theme.css`.
 
-## Container
+```bash
+cd console
+npm ci --ignore-scripts
+npm test
+npm run build
+```
 
-The `Dockerfile` builds the release binary with a thin LTO profile (`panic = abort`, symbols stripped). It does not add a network client. There is nothing to phone home with.
+The console accepts receipts up to 16 MiB and 2,500 findings. Imported data stays unverified until you supply trusted keys in Attest. The browser verifies signatures and basic report consistency. Use CLI verification with `--policy` to apply the allowlist and revocations. Review any grace deadline and the actual build identity before deploying.
 
-## Compliance mapping
+## GitHub Action
 
-Receipts carry `SOC2:CC6.8`, `SOC2:CC8.1`, `ISO27001:A.5.22`, and `ISO27001:A.8.19`. The ledger is the evidence trail: each line commits to the previous line, the receipt hash, the decision, and the signer key ids. `aegis-gate ledger-verify` is the replay.
+Pin the action to a reviewed commit and use a trusted runner. This example verifies an existing receipt with two independently provisioned public keys. The consuming workflow supplies the receipt and policy.
 
-## Threat model, in one paragraph
+```yaml
+- uses: SativusCrocus/aegis-gate@9cb048b44eb78c0bf3cc05aeab397da0a994c42a
+  with:
+    mode: verify
+    policy: ./policy.toml
+    receipt: ./receipt.json
+    pubkey: |
+      ./trust/appsec.pub
+      ./trust/release.pub
+    require-allow: "true"
+```
 
-The attacker is an update, or a diff against the last admitted update, that introduces an opaque payload, a weakened Electron fuse, a native collection API, a rollback, an off-list endpoint, or an MCP config holding a live secret. Aegis Gate assumes the binary you point it at is the binary you intend to measure, and it assumes the Ed25519 private keys are held by the people named in policy. It does not attest the machine it runs on, and it does not replace application-layer authorization inside the desktop client.
+The action also supports `mode: diff`. Keep private keys away from untrusted builds. Use an independent step to upload SARIF or archive the signed envelope.
 
-## License
+## Trust boundaries
 
-Apache-2.0. See [LICENSE](LICENSE).
+- Static indicators warrant investigation. High entropy can also come from compression. A signature marker cannot establish the vendor’s identity.
+- Inspect only controlled, read-only input directories. Review coverage of unsupported file types, symlinks and missing version or fuse information. Enforce your own artifact identity and freshness checks at deployment.
+- Save the ledger head separately in trusted storage. A local hash chain alone cannot prove a complete history. The optional diff ledger records signers at creation, before subsequent cosigning.
+- SOC 2 and ISO 27001 identifiers are control mappings. They confer no certification.
+
+[Security reporting](SECURITY.md) · [Wire formats and CLI contract](SPEC.md) · [Container build](Dockerfile) · [Apache 2.0](LICENSE) · [Third-party notices](web/NOTICE.txt)

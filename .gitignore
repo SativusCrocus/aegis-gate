@@ -16,3 +16,9 @@ mdm-manifest.json
 .DS_Store
 .vercel/
 __pycache__/
+node_modules/
+.grok/
+.env
+artifacts/
+screenshots/
+attachments/

@@ -1,0 +1,1 @@
+main.tsx --bundle --jsx=automatic --minify --legal-comments=eof --alias:@=. --outfile=../web/console.js
