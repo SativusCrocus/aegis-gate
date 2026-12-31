@@ -1,0 +1,20 @@
+[package]
+name = "aegis-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "aegis-gate"
+path = "src/main.rs"
+
+[dependencies]
+attest-verify = { path = "../attest-verify" }
+chrono = { workspace = true }
+clap = { workspace = true }
+diff-policy = { path = "../diff-policy" }
+native-inspect = { path = "../native-inspect" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+unpack-core = { path = "../unpack-core" }
+walkdir = { workspace = true }

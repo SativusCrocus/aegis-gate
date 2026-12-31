@@ -1,0 +1,67 @@
+schema_version = "1.0"
+mode = "enforce"
+grace_window_hours = 72
+min_quorum_signers = 2
+allowed_signers = []
+min_allowed_version = "20.3155.1"
+
+require_electron_fuses = [
+  "EnableCookieEncryption",
+  "EnableEmbeddedAsarIntegrityValidation",
+  "OnlyLoadAppFromAsar",
+]
+
+forbid_electron_fuses = [
+  "RunAsNode",
+  "EnableNodeOptionsEnvironmentVariable",
+  "EnableNodeCliInspectArguments",
+]
+
+block_new_high_entropy_blobs = true
+max_unexplained_native_addon_growth_kb = 250
+
+forbid_new_native_imports_or_markers = [
+  "IORegistryEntrySearchCFProperty",
+  "SecKeyCreateRandomKey",
+  "proc_pidinfo",
+  "getifaddrs",
+  "CryptUnprotectData",
+  "PCP_EKPUB",
+  "PCP_SRKPUB",
+  "swift_addon.node",
+]
+
+allowed_first_party_endpoints = [
+  "anthropic.com",
+  "claude.ai",
+  "openai.com",
+  "chatgpt.com",
+  "cursor.sh",
+  "cursor.com",
+  "x.ai",
+  "codeium.com",
+  "windsurf.com",
+]
+
+[mcp_guardrails]
+forbid_plaintext_env_secrets = true
+forbid_unvetted_workspace_mcp_commands = true
+allowed_mcp_commands = ["uvx", "docker"]
+forbidden_env_patterns = [
+  "AWS_*",
+  "GITHUB_TOKEN",
+  "NPM_TOKEN",
+  "ANTHROPIC_API_KEY",
+  "OPENAI_API_KEY",
+  "SLACK_TOKEN",
+  "STRIPE_SECRET_KEY",
+]
+
+# Example time-bound auditable exception (uncomment when granting a controlled waiver):
+# [[waivers]]
+# rule_id = "AEGIS-ASAR-GATE-001"
+# artifact_pattern = "app.asar"
+# ticket_id = "SEC-4821"
+# approved_by = "appsec-lead@company.example"
+# expires_at = "2027-01-15T00:00:00Z"
+# reason = "Reviewed vendor feature flag rollout"

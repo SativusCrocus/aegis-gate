@@ -1,0 +1,16 @@
+[package]
+name = "diff-policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono = { workspace = true }
+native-inspect = { path = "../native-inspect" }
+semver = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+unpack-core = { path = "../unpack-core" }
+walkdir = { workspace = true }

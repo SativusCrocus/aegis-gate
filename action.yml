@@ -1,0 +1,106 @@
+name: 'Aegis-Gate AI Desktop Update Admission Gate'
+description: 'Pre-execution behavioral-diff and offline Ed25519 DSSE attestation gate for AI desktop client upgrades (Claude Desktop, Cursor, ChatGPT/Codex, Windsurf, Goose).'
+author: 'Aegis-Gate Security'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  mode:
+    description: 'Action mode: "diff" (compare baseline vs candidate and emit signed receipt) or "verify" (verify an existing DSSE receipt)'
+    required: false
+    default: 'diff'
+  baseline:
+    description: 'Path to baseline bundle vN-1 or signed upstream DSSE receipt JSON (required when mode=diff)'
+    required: false
+    default: ''
+  candidate:
+    description: 'Path to candidate bundle vN (required when mode=diff)'
+    required: false
+    default: ''
+  policy:
+    description: 'Path to policy.toml'
+    required: false
+    default: 'policy.toml'
+  sign-key:
+    description: 'Optional path to Ed25519 private key (aegis.key) for DSSE signing'
+    required: false
+    default: ''
+  receipt:
+    description: 'Path to DSSE Behavior Change Receipt JSON (output for diff, input for verify)'
+    required: false
+    default: 'aegis-receipt.json'
+  pubkey:
+    description: 'Trusted Ed25519 public key paths, one per line'
+    required: false
+    default: ''
+  sarif-out:
+    description: 'Optional SARIF 2.1.0 output path for GitHub Code Scanning upload'
+    required: false
+    default: 'aegis-gate.sarif'
+  require-allow:
+    description: 'Fail the workflow if the verified receipt decision does not pass the admission gate'
+    required: false
+    default: 'true'
+
+outputs:
+  receipt-path:
+    description: 'Path to emitted or verified DSSE Behavior Change Receipt JSON'
+    value: ${{ steps.gate.outputs.receipt_path }}
+  sarif-path:
+    description: 'Path to emitted SARIF 2.1.0 report'
+    value: ${{ steps.gate.outputs.sarif_path }}
+
+  # See README for trusted-runner requirements.
+runs:
+  using: composite
+  steps:
+    - name: Build locked CLI
+      shell: bash
+      run: |
+        set -euo pipefail
+        cargo build --locked --release --manifest-path "$GITHUB_ACTION_PATH/Cargo.toml" --target-dir "$RUNNER_TEMP/aegis" -p aegis-cli
+    - name: Apply admission policy
+      id: gate
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        BASE: ${{ inputs.baseline }}
+        CAND: ${{ inputs.candidate }}
+        POLICY: ${{ inputs.policy }}
+        RECEIPT: ${{ inputs.receipt }}
+        SARIF: ${{ inputs.sarif-out }}
+        SIGN: ${{ inputs.sign-key }}
+        PUBLIC: ${{ inputs.pubkey }}
+        REQUIRE: ${{ inputs.require-allow }}
+      run: |
+        set -euo pipefail
+        bin="$RUNNER_TEMP/aegis/release/aegis-gate"
+        for path in "$RECEIPT" "$SARIF"; do
+          [[ "$path" != *$'\n'* && "$path" != *$'\r'* ]] || exit 1
+        done
+        [[ "$REQUIRE" == true || "$REQUIRE" == false ]] || exit 1
+        keys=()
+        while IFS= read -r key; do
+          if [[ -n "$key" ]]; then keys+=("$key"); fi
+        done <<< "$PUBLIC"
+        case "$MODE" in
+          diff)
+            args=(diff --baseline "$BASE" --candidate "$CAND" --policy "$POLICY" --out "$RECEIPT")
+            if [[ -n "$SARIF" ]]; then args+=(--sarif "$SARIF"); fi
+            if [[ -n "$SIGN" ]]; then args+=(--sign-key "$SIGN"); fi
+            if [[ "${BASE,,}" == *.json ]]; then
+              for key in "${keys[@]}"; do args+=(--baseline-pubkey "$key"); done
+            fi
+            "$bin" "${args[@]}"
+            ;;
+          verify) SARIF='' ;;
+          *) exit 1 ;;
+        esac
+        if [[ "$MODE" == verify || ( -n "$PUBLIC" && -n "$SIGN" ) ]]; then
+          args=(verify --receipt "$RECEIPT" --policy "$POLICY")
+          for key in "${keys[@]}"; do args+=(--pubkey "$key"); done
+          if [[ "$REQUIRE" == true ]]; then args+=(--require-allow); fi
+          "$bin" "${args[@]}"
+        fi
+        printf 'receipt_path=%s\nsarif_path=%s\n' "$RECEIPT" "$SARIF" >> "$GITHUB_OUTPUT"
