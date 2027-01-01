@@ -1,24 +1,34 @@
-<p align="center"><img src="web/favicon.svg" width="64" alt=""></p>
-<h1 align="center">Aegis Gate</h1>
-<p align="center"><strong>Review AI desktop updates before rollout.</strong></p>
+[![Aegis Gate — compare desktop releases before rollout](docs/readme-cover.svg)](https://aegis-gate-three.vercel.app/)
+
 <p align="center">
-  <a href="https://aegis-gate-three.vercel.app/">Open console</a> ·
-  <a href="https://aegis-gate-three.vercel.app/media/launch.mp4">Launch film · 52s</a> ·
-  <a href="https://aegis-gate-three.vercel.app/media/walkthrough.mp4">Screen walkthrough · 52s</a> ·
-  <a href="https://aegis-gate-three.vercel.app/#flow">Interactive architecture</a>
+  <a href="https://aegis-gate-three.vercel.app/#gate"><strong>Review a release</strong></a> &nbsp; · &nbsp;
+  <a href="https://aegis-gate-three.vercel.app/media/launch.mp4">Watch the launch film</a> &nbsp; · &nbsp;
+  <a href="https://aegis-gate-three.vercel.app/media/walkthrough.mp4">Follow the walkthrough</a>
 </p>
 
-[![Aegis Gate overview with the fictional Umber Finch release](docs/overview.jpg)](https://aegis-gate-three.vercel.app/)
+**Should this desktop update reach the fleet?** Compare the candidate with the last approved build. The Rust CLI inspects archives, Electron settings, native modules and MCP configuration without launching the candidate. Reviewers can sign the resulting receipt before rollout.
 
-The **Rust CLI** inspects a baseline and candidate without launching the target. It records changes to archives, Electron settings, native modules and MCP configuration. A release pipeline can stop on a denial and require signatures from independent reviewers.
+[Build the CLI](#build-and-run) · [Policy](#policy) · [GitHub Action](#github-action) · [Trust boundaries](#trust-boundaries) · [Interactive architecture](https://aegis-gate-three.vercel.app/#flow)
 
-The **browser console** reads receipts locally. It includes four synthetic cases, a guided tour, Ed25519 verification, a policy editor, a sample audit chain and device templates. It does not scan installed software or change device settings. Keep signing keys offline.
+<a id="try-it-in-a-minute"></a>
 
-### Try it in a minute
+## Review a release in three steps
+
+[![Open the fictional Umber Finch release in Aegis Gate](docs/overview.jpg)](https://aegis-gate-three.vercel.app/#gate)
+
+The browser reads receipts locally. Its four fictional cases use synthetic evidence and temporary signing keys. Use the CLI for real scans and ledger verification. The console leaves installed software and device settings untouched.
 
 1. Open [Admission](https://aegis-gate-three.vercel.app/#gate) and select **Umber Finch**. Filter the six sample findings by severity and inspect the file paths. These examples do not describe actual vendor incidents.
 2. Choose **Clean build**, go to [Attest](https://aegis-gate-three.vercel.app/#attest) and select **Sign sample · 2 of 2**. Verify the quorum and test an altered copy. Signing uses temporary demo keys.
 3. Open [Controls](https://aegis-gate-three.vercel.app/#controls) and select **Ledger**. Change the second decision to test replay, then restore it. Use the CLI to verify real ledgers.
+
+## Read the decision before rollout
+
+| CLI exit | Meaning for `diff` | Pipeline action |
+| --- | --- | --- |
+| `0` | `ALLOW`, `AUDIT_WARN` or `GRACE_PERIOD_ALLOW` | For strict rollout, verify the signed receipt and require `ALLOW` |
+| `1` | Operational or signature error | Stop and resolve the error |
+| `2` | Policy denial | Block rollout and review findings |
 
 ## What it decides
 
@@ -29,10 +39,8 @@ The **browser console** reads receipts locally. It includes four synthetic cases
 | What changed in the native binary? | Mach-O, PE, and ELF via `goblin`. Hardening, sensitive imports, addon growth. |
 | Is this a rollback? | Semver inversion against the baseline and `min_allowed_version`. |
 | Who approved it? | Ed25519 DSSE v1, distinct trusted signer quorum and policy-based revocation. |
-| Can the record be edited later? | Hash-chained `audit-ledger.jsonl`. `ledger-verify` replays every link. |
+| How do I check the decision history? | Hash-chained `audit-ledger.jsonl`. `ledger-verify` replays every link. |
 | Which templates can I generate? | macOS profile, Windows `.reg`, Linux managed settings, Jamf / Intune / FleetDM manifest. |
-
-For `diff`, exit **0** covers ALLOW, AUDIT_WARN and GRACE_PERIOD_ALLOW. Exit **2** means DENY. Operational and signature errors return **1**. Stop automation on any nonzero exit. For a strict ALLOW-only rollout, additionally check the verified decision and reject temporary passes or warnings.
 
 ## Architecture
 
